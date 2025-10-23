@@ -1,0 +1,150 @@
+<div class="d-flex flex-column vh-100">
+  <div
+    id="messages"
+    class="flex-grow-1 p-3 rounded overflow-auto position-relative"
+  >
+    <% if (room.messages.length === 0) { %>
+    <p class="text-center text-muted no-message">No messages yet</p>
+    <% } else { %> <% room.messages.forEach((m, idx) => { %>
+    <div
+      class="d-flex <%= m.senderId === currentUser.id ? 'justify-content-end' : 'justify-content-start' %> align-items-end <%= idx > 0 ? 'mt-2' : '' %>"
+    >
+      <% if (m.senderId !== currentUser.id) { %> <% if (m.sender &&
+      m.sender.image) { %>
+      <img
+        src="<%= m.sender.image %>"
+        class="rounded-circle me-2"
+        width="40"
+        height="40"
+        style="object-fit: cover"
+      />
+      <% } else { %>
+      <i class="bi bi-person-circle me-2 fs-3 text-secondary"></i>
+      <% } %> <% } %>
+
+      <div
+        class="p-2 rounded <%= m.senderId === currentUser.id ? 'currentUserMessageItem' : 'messageItem' %>"
+      >
+        <strong><%= m.sender ? m.sender.username : 'Unknown' %></strong><br />
+        <%= m.content %>
+      </div>
+
+      <% if (m.senderId === currentUser.id) { %> <% if (currentUser.image) { %>
+      <img
+        src="<%= currentUser.image %>"
+        class="rounded-circle ms-2"
+        width="35"
+        height="35"
+        style="object-fit: cover"
+      />
+      <% } else { %>
+      <i class="bi bi-person-circle"></i>
+      <% } %> <% } %>
+    </div>
+    <% }) %> <% } %>
+  </div>
+
+  <form id="chat-form">
+    <div class="input-group">
+      <input
+        id="msg"
+        type="text"
+        class="form-control send-input"
+        placeholder="Type your message..."
+        autocomplete="off"
+        required
+      />
+      <button class="btn btn-primary" type="submit">
+        <i class="bi bi-send"></i>
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const ws = new WebSocket(`ws://${window.location.host}`);
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("msg");
+  const messages = document.getElementById("messages");
+
+  function scrollToBottom() {
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function createMessageDiv(msg) {
+    const isCurrentUser = msg.user === "<%= currentUser.username %>";
+
+    const div = document.createElement("div");
+    div.className = `d-flex ${
+      isCurrentUser ? "justify-content-end" : "justify-content-start"
+    } align-items-end mt-2`;
+
+    if (!isCurrentUser) {
+      const avatar = document.createElement(msg.image ? "img" : "i");
+      if (msg.image) {
+        avatar.src = msg.image;
+        avatar.className = "rounded-circle me-2";
+        avatar.width = 40;
+        avatar.height = 40;
+        avatar.style.objectFit = "cover";
+      } else {
+        avatar.className = "bi bi-person-circle me-2 fs-3 text-secondary";
+      }
+      div.appendChild(avatar);
+    }
+
+    const content = document.createElement("div");
+    content.className = `p-2 rounded ${
+      isCurrentUser ? "currentUserMessageItem" : "messageItem"
+    }`;
+    content.innerHTML = `<strong>${msg.user}</strong><br>${msg.text}`;
+    div.appendChild(content);
+
+    if (isCurrentUser) {
+      const avatar = document.createElement(msg.image ? "img" : "i");
+      if (msg.image) {
+        avatar.src = msg.image;
+        avatar.className = "rounded-circle ms-2";
+        avatar.width = 35;
+        avatar.height = 35;
+        avatar.style.objectFit = "cover";
+      } else {
+        avatar.className = "bi bi-person-circle ms-2";
+      }
+      div.appendChild(avatar);
+    }
+
+    return div;
+  }
+
+  scrollToBottom();
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+
+    const noMsg = document.querySelector(".no-message");
+    if (noMsg) noMsg.remove();
+
+    const div = createMessageDiv(msg);
+    messages.appendChild(div);
+    scrollToBottom();
+  };
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const noMsg = document.querySelector(".no-message");
+    if (noMsg) noMsg.remove();
+
+    ws.send(
+      JSON.stringify({
+        roomId: "<%= room.id %>",
+        userId: "<%= currentUser.id %>",
+        username: "<%= currentUser.username %>",
+        image: "<%= currentUser.image || '' %>",
+        text: input.value,
+      })
+    );
+
+    input.value = "";
+  };
+</script>

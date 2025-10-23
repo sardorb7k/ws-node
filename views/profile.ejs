@@ -1,0 +1,91 @@
+<br /><br /><br /><br />
+<div class="card shadow-sm col-md-4 mx-auto">
+  <div class="card-header text-center">
+    <h4>Your Profile</h4>
+  </div>
+  <div class="card-body text-center">
+    <form
+      action="/profile"
+      method="post"
+      enctype="multipart/form-data"
+      class="row g-3 text-start"
+    >
+      <input
+        type="file"
+        id="imageInput"
+        name="image"
+        accept="image/*"
+        style="display: none"
+      />
+
+      <div class="text-center mb-3">
+        <% if (user.image) { %>
+        <img
+          src="<%= user.image %>"
+          alt="Profile Image"
+          id="profileImage"
+          class="rounded-circle"
+          width="120"
+          height="120"
+          style="object-fit: cover; cursor: pointer"
+        />
+        <% } else { %>
+        <i
+          id="profileImageIcon"
+          class="bi bi-person-circle fs-1 text-secondary"
+          style="cursor: pointer"
+        ></i>
+        <% } %>
+      </div>
+
+      <div class="">
+        <label class="form-label">Username</label>
+        <input
+          type="text"
+          name="username"
+          value="<%= user.username %>"
+          class="form-control"
+          required
+        />
+      </div>
+
+      <div class="text-center mt-3">
+        <button class="btn btn-primary w-100">Update Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const imageInput = document.getElementById("imageInput");
+  const profileImage = document.getElementById("profileImage");
+  const profileImageIcon = document.getElementById("profileImageIcon");
+
+  if (profileImage) {
+    profileImage.addEventListener("click", () => imageInput.click());
+  }
+  if (profileImageIcon) {
+    profileImageIcon.addEventListener("click", () => imageInput.click());
+  }
+
+  imageInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (profileImage) {
+          profileImage.src = ev.target.result;
+        } else {
+          const img = document.createElement("img");
+          img.src = ev.target.result;
+          img.className = "rounded-circle";
+          img.width = 120;
+          img.height = 120;
+          img.style.objectFit = "cover";
+          profileImageIcon.replaceWith(img);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+</script>
